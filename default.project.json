@@ -16,7 +16,8 @@
 
     "ServerScriptService": {
       "$ignoreUnknownInstances": true,
-      "ThrowServer": { "$path": "src/ServerScriptService/ThrowServer.server.luau" }
+      "ThrowServer": { "$path": "src/ServerScriptService/ThrowServer.server.luau" },
+      "ForceR6": { "$path": "src/ServerScriptService/ForceR6.server.luau" }
     },
 
     "ServerStorage": {
