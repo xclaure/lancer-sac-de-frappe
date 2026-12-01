@@ -375,10 +375,33 @@ local function unfreeze(session)
 	end
 end
 
+-- Point de retour derrière la plaque : Part invisible du décor portant l'attribut PlateRespawn = true
+local respawnPart
+local function respawnCFrame(root)
+	if not (respawnPart and respawnPart.Parent) then
+		respawnPart = nil
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if d:IsA("BasePart") and d:GetAttribute(Config.Sequence.RespawnTag) == true then
+				respawnPart = d
+				break
+			end
+		end
+	end
+	if respawnPart then
+		return respawnPart.CFrame + Vector3.new(0, 3, 0)
+	end
+	-- repli : ancienne ligne fixe derrière la planche noire
+	return CFrame.new(root.Position.X, root.Position.Y + 0.5, Config.RespawnZ)
+end
+
 local function clearSession(player, resetArm, tellClient)
 	local session = sessions[player]
 	if not session then return end
 	sessions[player] = nil
+	if session.diedConn then
+		session.diedConn:Disconnect()
+		session.diedConn = nil
+	end
 	unfreeze(session)
 	session.active = false
 	destroyGloves(session)
@@ -425,15 +448,11 @@ local function startSession(player)
 		session.strike = CFrame.new(startRoot.Position)
 		character:SetAttribute("StrikeCF", session.strike)
 	end
-	-- frappe chanceuse : tirée dès l'arrivée sur la planche ; le joueur s'avance en faisant un 360°,
-	-- puis le combo reprend là où les pas se terminent (0,8 s) et la jauge arrive après le ralenti
+	-- frappe chanceuse : tirée dès l'arrivée sur la planche (aura dorée, chance x4 au moment du clic)
 	local lucky = rng:NextNumber() < Config.LuckyStrikeChance
 	session.lucky = lucky
 	character:SetAttribute("Lucky", lucky)
-	local comboStart = session.startTime
 	if lucky then
-		comboStart = session.startTime + Config.LuckyIntro - Config.RunTime -- après le 360°, le combo reprend après la course
-		setPhase(character, "luckyspin")
 		local root = character:FindFirstChild("HumanoidRootPart")
 		if root then
 			local att = Instance.new("Attachment")
@@ -451,35 +470,49 @@ local function startSession(player)
 			pe.Parent = att
 			session.aura = att
 		end
-		task.delay(Config.LuckyIntro, function()
-			if sessions[player] == session and session.state == "gauge" and character.Parent then
-				character:SetAttribute("ArmPhaseTime", workspace:GetServerTimeNow() - Config.RunTime)
-				character:SetAttribute("ArmPhase", "combo")
-			end
-		end)
-	else
-		setPhase(character, "combo") -- le combo démarre tout seul ; la jauge n'arrive qu'au coup final
-		-- VRAIE COURSE D'ÉLAN : le client (propriétaire physique du perso) le place quelques studs en arrière et le
-		-- fait courir jusqu'au point de frappe ; le serveur autorise la vitesse de course le temps de l'élan, puis le
-		-- refige exactement au point de frappe (validation : il ne peut pas aller ailleurs)
-		if session.strike then
-			session.running = true
-			humanoid.WalkSpeed = Config.RunInSpeed
-			task.delay(Config.RunTime, function()
-				if sessions[player] ~= session then return end
-				session.running = false
-				if humanoid.Parent then humanoid.WalkSpeed = 0 end
-				local r = character:FindFirstChild("HumanoidRootPart")
-				if r and (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(session.strike.Position.X, 0, session.strike.Position.Z)).Magnitude > 1.5 then
-					r.CFrame = session.strike -- arrivée hors du point de frappe : recalé
-					r.AssemblyLinearVelocity = Vector3.zero
-				end
-			end)
-		end
 	end
-	session.gaugeAt = comboStart + Config.GaugeDelay
+	-- la jauge tourne dès l'entrée sur la plaque ; le joueur ne peut rien faire d'autre que cliquer
+	session.gaugeAt = session.startTime
 	character:SetAttribute("BagActive", true) -- le coussin apparaît devant lui
-	gaugeStart:FireClient(player, comboStart, session.gaugeAt, lucky)
+	gaugeStart:FireClient(player, session.startTime, session.gaugeAt, lucky)
+	-- mort sur la plaque avant le clic : annulation propre (après le clic, la séquence se termine côté serveur)
+	session.diedConn = humanoid.Died:Connect(function()
+		if sessions[player] == session and session.state == "gauge" then
+			clearSession(player, true, true)
+			nextAllowed[player] = os.clock() + Config.Cooldown
+		end
+	end)
+	-- pas de clic dans le délai : séquence annulée, contrôles rendus, joueur renvoyé derrière la plaque
+	task.delay(Config.Sequence.GaugeTimeout, function()
+		if sessions[player] ~= session or session.state ~= "gauge" then return end
+		clearSession(player, true, true)
+		nextAllowed[player] = os.clock() + Config.Cooldown
+		local _, r = getCharacterParts(player)
+		if r then
+			r.CFrame = respawnCFrame(r)
+			r.AssemblyLinearVelocity = Vector3.zero
+		end
+	end)
+end
+
+-- Approche : le client (propriétaire physique du perso) le place quelques studs en arrière et le fait marcher
+-- jusqu'au point de frappe ; le serveur autorise la vitesse de marche le temps de l'approche, puis le refige
+-- exactement au point de frappe (validation : il ne peut pas aller ailleurs)
+local function startApproach(player, session)
+	local humanoid, character = session.humanoid, session.character
+	if not session.strike or not humanoid or not humanoid.Parent then return end
+	session.running = true
+	humanoid.WalkSpeed = Config.RunInSpeed
+	task.delay(Config.RunTime, function()
+		if sessions[player] ~= session then return end
+		session.running = false
+		if humanoid.Parent then humanoid.WalkSpeed = 0 end
+		local r = character:FindFirstChild("HumanoidRootPart")
+		if r and (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(session.strike.Position.X, 0, session.strike.Position.Z)).Magnitude > 1.5 then
+			r.CFrame = session.strike -- arrivée hors du point de frappe : recalé
+			r.AssemblyLinearVelocity = Vector3.zero
+		end
+	end)
 end
 
 -- Butin -------------------------------------------------------------------------
@@ -508,8 +541,9 @@ gaugeStop.OnServerEvent:Connect(function(player, clickTime, aimYaw)
 	-- Le serveur recalcule la position du curseur à partir de l'heure du clic
 	local now = workspace:GetServerTimeNow()
 	local gaugeAt = session.gaugeAt or session.startTime
-	if now < gaugeAt - 0.05 then return end -- la jauge n'est pas encore apparue : le combo est en cours
-	clickTime = math.clamp(clickTime, math.max(now - 0.6, gaugeAt), now)
+	if now < gaugeAt - 0.05 then return end
+	-- le client ne peut dater son clic que très peu dans le passé (latence) : pas de choix du meilleur instant
+	clickTime = math.clamp(clickTime, math.max(now - Config.Sequence.ClickWindow, gaugeAt), now)
 	local p = Config.GaugePosition(clickTime - gaugeAt)
 	local power = Config.GetPowerZone(p, bagTier(player))
 
@@ -548,12 +582,25 @@ gaugeStop.OnServerEvent:Connect(function(player, clickTime, aimYaw)
 	local flightTime = Config.GetFlightTime(distance)
 	local total = windup + flightTime + Config.PunchHold + Config.PunchRetract
 
-	session.state = "throwing"
+	-- Le clic fige le multiplicateur et lance la séquence complète (non interruptible) : approche, préparation,
+	-- garde, combo, envol du sac, puis coup final à Config.GaugeDelay (= SequenceConfig.FinalStart)
+	local seqDelay = Config.GaugeDelay
+	session.state = "sequence"
+	if session.diedConn then -- après le clic, une mort n'interrompt plus la séquence : le serveur la termine
+		session.diedConn:Disconnect()
+		session.diedConn = nil
+	end
 	player:SetAttribute("FirstThrowDone", true) -- fin de l'aide (flèches) pour ce joueur
-	nextAllowed[player] = os.clock() + total + Config.Cooldown
-	gaugeResult:FireClient(player, p, lucky)
+	nextAllowed[player] = os.clock() + seqDelay + total + Config.Cooldown
+	local seqStart = workspace:GetServerTimeNow()
+	setPhase(character, "combo")
+	startApproach(player, session)
+	gaugeResult:FireClient(player, p, lucky, seqStart)
 
-	-- le combo démarre tout de suite (animation jouée par chaque client) ; le coussin part au coup final
+	task.delay(seqDelay, function()
+	if sessions[player] ~= session then return end -- déconnecté : nettoyé par PlayerRemoving
+	session.state = "throwing"
+	-- le coussin part au coup final
 	local launchTime = workspace:GetServerTimeNow() + windup
 	character:SetAttribute("ArmHold", flightTime + 0.25)
 	character:SetAttribute("Windup", windup)
@@ -596,7 +643,7 @@ gaugeStop.OnServerEvent:Connect(function(player, clickTime, aimYaw)
 	task.delay(respawnDelay, function()
 		local currentCharacter, currentRoot = getCharacterParts(player)
 		if currentRoot and currentCharacter == character then
-			currentRoot.CFrame = CFrame.new(currentRoot.Position.X, currentRoot.Position.Y + 0.5, Config.RespawnZ)
+			currentRoot.CFrame = respawnCFrame(currentRoot)
 			currentRoot.AssemblyLinearVelocity = Vector3.zero
 		end
 		session.active = false
@@ -615,6 +662,7 @@ gaugeStop.OnServerEvent:Connect(function(player, clickTime, aimYaw)
 		if sessions[player] == session then
 			sessions[player] = nil
 		end
+	end)
 	end)
 end)
 

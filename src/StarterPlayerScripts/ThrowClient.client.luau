@@ -1069,24 +1069,28 @@ gaugeStart.OnClientEvent:Connect(function(serverStartTime, gaugeAt, lucky)
 	end)
 	active = true
 	stopped = false
-	startTime = gaugeAt or serverStartTime -- le curseur démarre quand la jauge apparaît, au coup final
+	startTime = gaugeAt or serverStartTime -- la jauge tourne dès l'entrée sur la plaque
 	titleLabel.Text = "PUNCH!"
 	titleLabel.TextColor3 = Color3.new(1, 1, 1)
 	gaugeFrame.Visible = false
 	hideMarker()
 
-	-- le joueur se met face au couloir ; la caméra est mise en scène par ItemVisuals.StartCombo
+	-- le joueur se met face au couloir et attend le clic
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if root then
 		root.CFrame = CFrame.new(root.Position)
 	end
 	setAutoRotate(false)
-	-- VRAIE COURSE D'ÉLAN (le client est propriétaire physique de son perso) : il recule de quelques studs puis
-	-- court réellement jusqu'au point de frappe choisi par le serveur ; la locomotion joue la course native
+end)
+
+-- Après le clic : approche réelle (le client est propriétaire physique de son perso) puis séquence mise en scène
+local function startSequence(seqStart, lucky)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local strike = character and character:GetAttribute("StrikeCF")
-	if not lucky and root and humanoid and typeof(strike) == "CFrame" then
+	if root and humanoid and typeof(strike) == "CFrame" then
 		local mySession = sessionId
 		root.CFrame = CFrame.new(strike.Position + Vector3.new(0, 0, Config.RunDistance))
 		root.AssemblyLinearVelocity = Vector3.zero
@@ -1099,8 +1103,8 @@ gaugeStart.OnClientEvent:Connect(function(serverStartTime, gaugeAt, lucky)
 			end
 		end)
 	end
-	ItemVisuals.StartCombo(serverStartTime, startTime, lucky)
-end)
+	ItemVisuals.StartCombo(seqStart, seqStart + Config.GaugeDelay, lucky)
+end
 
 gaugeCancel.OnClientEvent:Connect(function()
 	ItemVisuals.CancelCombo(true)
@@ -1133,9 +1137,10 @@ local function stopGauge()
 	gaugeStop:FireServer(clickTime, 0)
 end
 
-gaugeResult.OnClientEvent:Connect(function(p, lucky)
+gaugeResult.OnClientEvent:Connect(function(p, lucky, seqStart)
 	if not active then return end
 	stopped = true
+	startSequence(seqStart or workspace:GetServerTimeNow(), lucky)
 	local zone = Config.GetPowerZone(p, currentBagTier())
 	local distance = Config.GetThrowDistance(strength.Value, zone.Multiplier, (player:GetAttribute("PowerPct") or 100) / 100)
 	setCursor(p)
@@ -1150,7 +1155,7 @@ gaugeResult.OnClientEvent:Connect(function(p, lucky)
 		ItemVisuals.Shake(0.7, 0.25)
 	end
 	local id = sessionId
-	task.delay(Config.PunchWindup + Config.GetFlightTime(distance) + Config.PunchHold, function()
+	task.delay(Config.GaugeDelay + Config.PunchWindup + Config.GetFlightTime(distance) + Config.PunchHold, function()
 		if sessionId == id then
 			setAutoRotate(true)
 		end

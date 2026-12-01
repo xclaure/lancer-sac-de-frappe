@@ -10,6 +10,7 @@
       "GloveModel": { "$path": "src/ReplicatedStorage/GloveModel.luau" },
       "GameSounds": { "$path": "src/ReplicatedStorage/GameSounds.luau" },
       "PunchAnimations": { "$path": "src/ReplicatedStorage/PunchAnimations.luau" },
+      "SequenceConfig": { "$path": "src/ReplicatedStorage/SequenceConfig.luau" },
       "AnimationFramework": { "$path": "src/ReplicatedStorage/AnimationFramework" }
     },
 

@@ -13,7 +13,6 @@ Config.CorridorMinX = -82
 Config.CorridorMaxX = -8
 
 Config.MaxAimAngle = math.rad(25) -- visée gauche/droite max (avec la caméra)
-Config.Cooldown = 1.0             -- délai entre la fin d'un coup et la jauge suivante
 Config.FollowCamera = true
 Config.RespawnZ = 1392               -- après le coup, le joueur est replacé derrière la planche noire
 
@@ -167,7 +166,9 @@ Config.RunTime = PunchAnimations.Run.Duration -- course d'élan jusqu'au sac
 Config.RunDistance = PunchAnimations.Run.Distance -- le joueur recule de ça puis court jusqu'au point de frappe
 Config.RunInSpeed = PunchAnimations.Run.Speed
 function Config.RunLunge() return 0 end -- (vraie course : plus de décalage visuel du corps)
-Config.JuggleHeight = 6.5 -- hauteur prise par le sac après l'uppercut (studs)
+Config.Sequence = PunchAnimations.Seq -- réglages de la plaque / jauge / séquence (ReplicatedStorage.SequenceConfig)
+Config.Cooldown = Config.Sequence.Cooldown
+Config.JuggleHeight = Config.Sequence.JuggleHeight -- hauteur prise par le sac après l'uppercut (studs)
 -- hauteur du sac au-dessus de sa place normale pendant le combo (t depuis le début de la séquence)
 function Config.BagJuggleY(t)
 	local up = Config.ComboHits[#Config.ComboHits]

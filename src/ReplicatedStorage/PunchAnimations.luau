@@ -42,23 +42,18 @@ PA.Clips = {
 	LuckyIntro = nil,
 }
 
--- enchaînement du combo (après la course) : coups et écart entre deux impacts (s)
-PA.Combo = {
-	{Clip = "Jab", Gap = 0.2}, -- impact 0,2 s après la fin de la course
-	{Clip = "Jab2", Gap = 0.24}, -- double gauche
-	{Clip = "Cross", Gap = 0.32},
-	{Clip = "Uppercut", Gap = 0.55}, -- uppercut sauté en vrille, démarre après l'impact de la droite
-}
+-- Le calendrier de la séquence (approche, préparation, garde, impacts, coup final) vient de SequenceConfig.
+local Seq = require(script.Parent:WaitForChild("SequenceConfig"))
+PA.Seq = Seq
 
+-- approche : le personnage recule physiquement de Distance studs puis marche (Humanoid:MoveTo) jusqu'au
+-- point de frappe ; la locomotion joue la marche à la bonne vitesse.
 PA.Run = {
-	-- VRAIE course d'élan : le personnage recule physiquement de Distance studs puis court (Humanoid:MoveTo) à
-	-- Speed studs/s jusqu'au point de frappe ; la locomotion joue la course native à la bonne vitesse.
-	Distance = 8,
-	Speed = 16,
-	Duration = 0.55, -- Distance / Speed + marge d'arrivée
-	From = -8, To = 0, -- (compatibilité : avancée visuelle négligeable, plus utilisée pour déplacer le corps)
+	Distance = Seq.Approach.Distance,
+	Speed = Seq.Approach.Distance / Seq.Approach.Duration,
+	Duration = Seq.Approach.Duration,
+	From = -Seq.Approach.Distance, To = 0,
 }
-PA.JuggleRise = 0.75 -- l'uppercut fait monter le sac pendant ce temps ; la jauge arrive au sommet
 
 -- position (avance, studs) du corps pendant la course : rapide au départ puis freine
 function PA.RunOffset(t)
@@ -74,17 +69,15 @@ end
 -- CALENDRIER calculé (temps depuis le début de la séquence)
 local function buildTimeline()
 	local tl = {Hits = {}, Steps = {}}
-	local hit = PA.Run.Duration
-	for i, step in ipairs(PA.Combo) do
+	for i, step in ipairs(Seq.Hits) do
 		local clip = PA.Clips[step.Clip]
-		hit += step.Gap
-		local start = hit - (clip.Hit - clip.Start) -- le clip démarre pour que son impact tombe sur `hit`
-		tl.Hits[i] = hit
-		tl.Steps[i] = {Clip = step.Clip, StartT = start, HitT = hit}
+		local start = step.HitT - (clip.Hit - clip.Start) -- le clip démarre pour que son impact tombe sur HitT
+		tl.Hits[i] = step.HitT
+		tl.Steps[i] = {Clip = step.Clip, StartT = start, HitT = step.HitT}
 	end
-	local up = PA.Clips[PA.Combo[#PA.Combo].Clip]
+	local up = PA.Clips[Seq.Hits[#Seq.Hits].Clip]
 	tl.ChargeT = tl.Steps[#tl.Steps].StartT + (up.Stop - up.Start) -- fin de l'uppercut -> charge
-	tl.GaugeDelay = hit + PA.JuggleRise
+	tl.GaugeDelay = Seq.FinalStart -- début du coup final (le sac redescend)
 	tl.Windup = PA.Clips.Final.Hit - PA.Clips.Final.Start -- du clic à l'impact final
 	tl.RecoverTime = PA.Clips.Recover.Stop - PA.Clips.Recover.Start
 	return tl
@@ -100,8 +93,10 @@ function PA.Sample(phase, t, hold)
 		local c = PA.Clips.LuckyIntro and "LuckyIntro" or "Guard"
 		return c, nil, t
 	elseif phase == "combo" then
-		if t < tl.Steps[1].StartT and t < PA.Run.Duration then
-			return nil -- course d'élan : vraie course, jouée par la locomotion
+		if t < PA.Run.Duration then
+			return nil -- approche : vraie marche, jouée par la locomotion
+		elseif t < Seq.PrepEnd and t < tl.Steps[1].StartT then
+			return PA.Clips.Prep and "Prep" or "Guard", nil, t - PA.Run.Duration -- préparation (gants, tête, cou)
 		end
 		for i = #tl.Steps, 1, -1 do
 			local s = tl.Steps[i]
