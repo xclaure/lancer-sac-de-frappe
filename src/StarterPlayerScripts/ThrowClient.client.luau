@@ -1051,10 +1051,14 @@ local function setAutoRotate(value)
 	end
 end
 
-local function hideGauge()
+local function hideGauge(keepFacing)
 	active = false
 	gaugeFrame.Visible = false
-	setAutoRotate(true)
+	-- pendant la séquence, le perso garde son orientation (sinon il se tourne vers la caméra mise en scène,
+	-- qui se recale sur lui : rotation en boucle). Elle est rendue à la fin de la séquence.
+	if not keepFacing then
+		setAutoRotate(true)
+	end
 end
 
 gaugeStart.OnClientEvent:Connect(function(serverStartTime, gaugeAt, lucky)
@@ -1161,9 +1165,9 @@ gaugeResult.OnClientEvent:Connect(function(p, lucky, seqStart)
 		end
 	end)
 	-- la jauge ne reste qu'un instant après le clic : elle a disparu avant que le coussin ne parte
-	task.delay(0.22, function() -- la jauge s'efface avant le cut-in SUPER
+	task.delay(0.22, function() -- la jauge s'efface dès le début de la séquence
 		if sessionId == id then
-			hideGauge()
+			hideGauge(true)
 		end
 	end)
 end)

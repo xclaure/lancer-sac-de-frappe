@@ -1552,6 +1552,12 @@ local function bagCFrame(root)
 	return bagBase(root) * CFrame.new(0, 0.9, -BAG_DIST)
 end
 ItemVisuals.BagCFrame = bagCFrame
+-- repère FIXE du point de frappe (face au couloir) pour les caméras de la séquence : elles ne suivent jamais
+-- une rotation du perso (sinon perso et caméra se relancent l'un l'autre en boucle)
+local function strikeBasis(root)
+	local s = root.Parent and root.Parent:GetAttribute("StrikeCF")
+	return typeof(s) == "CFrame" and s or root.CFrame
+end
 
 -- étincelles + anneau de choc au point de contact
 local function hitSpark(pos, color, count, ringSize)
@@ -2467,8 +2473,9 @@ function ItemVisuals.StartCombo(sessionStart, gaugeAt, lucky)
 		lastClock = clockNow
 		local tc = workspace:GetServerTimeNow() - sessionStart
 		local rp = root.Position
-		local look = root.CFrame.LookVector
-		local right = root.CFrame.RightVector
+		local basisCF = strikeBasis(root)
+		local look = basisCF.LookVector
+		local right = basisCF.RightVector
 		fovKick = fovKick * math.exp(-dt * 9)
 
 		local id, camPos, aim, fov, roll
@@ -2725,8 +2732,9 @@ function ItemVisuals.PlayPunch(info)
 	-- plan du coup final (k de 0 au clic à 1 au contact) : vue de profil qui se resserre lentement
 	local function finalShot(k)
 		local rp = root.Position
-		local look = root.CFrame.LookVector
-		local right = root.CFrame.RightVector
+		local basisCF = strikeBasis(root)
+		local look = basisCF.LookVector
+		local right = basisCF.RightVector
 		local radius = 12.5 - 2.0 * k -- la caméra s'approche à peine (zoom doux)
 		local camPos = rp + right * radius + up * (1.5 - 0.3 * k) + look * (0.45 + 0.8 * k)
 		local aim = rp + look * (3.6 + 0.9 * k) + up * (1.6 - 0.1 * k)
@@ -2788,8 +2796,9 @@ function ItemVisuals.PlayPunch(info)
 				if followCamera then
 					local k = math.clamp(tc / windup, 0, 1)
 					local rp = root.Position
-					local look = root.CFrame.LookVector
-					local right = root.CFrame.RightVector
+					local basisCF = strikeBasis(root)
+					local look = basisCF.LookVector
+					local right = basisCF.RightVector
 					local camPos = rp - look * (10 - 1.5 * k) + right * 4 + up * 4
 					local aim = rp + look * 8 + up * (2.5 + 0.35 * Config.BagFallY(tc, windup)) -- suit le sac qui retombe
 					camPos = aim + (camPos - aim) * Config.CameraZoom
