@@ -108,6 +108,18 @@ def ease(name, u):
 PARTS15 = [j[2] for j in R15]
 def channel(pose, name):
     return pose.get(name, (0, 0, 0))
+# ACTION DÉCALÉE (succession / overlap), appliquée en DÉCALANT LES CLÉS de chaque os dans Blender :
+# le bassin et les jambes partent en avance, le buste suit, le poing arrive en dernier, la tête traîne.
+# (s ; négatif = en avance sur la pose clé)
+LAG = {"LowerTorso": -0.035, "LeftUpperLeg": -0.03, "RightUpperLeg": -0.03, "LeftLowerLeg": -0.03,
+       "RightLowerLeg": -0.03, "LeftFoot": -0.03, "RightFoot": -0.03, "UpperTorso": -0.015,
+       "RightUpperArm": 0.0, "LeftUpperArm": 0.0, "RightLowerArm": 0.012, "LeftLowerArm": 0.012,
+       "RightHand": 0.025, "LeftHand": 0.025, "Head": 0.05}
+# courbe de la clé -> interpolation Blender (réglée sur la clé de DÉPART du segment)
+BL_EASE = {"back_out": ("BACK", "EASE_OUT"), "quint_inout": ("QUINT", "EASE_IN_OUT"), "quint_out": ("QUINT", "EASE_OUT"),
+           "quint_in": ("QUINT", "EASE_IN"), "quad_inout": ("QUAD", "EASE_IN_OUT"), "quad_in": ("QUAD", "EASE_IN"),
+           "quad_out": ("QUAD", "EASE_OUT"), "linear": ("LINEAR", "AUTO"), None: ("LINEAR", "AUTO")}
+
 def sample(clip, t):
     keys = clip["keys"]
     for i in range(1, len(keys)):
@@ -310,21 +322,68 @@ for a in (arm15, arm6):
     for pb in a.pose.bones:
         pb.rotation_mode = "QUATERNION"
 
+from bpy_extras import anim_utils
+
+def author_clip(arm, name, clip):
+    """ANIMATION DANS BLENDER : une Action avec seulement les POSES CLÉS (pas de cuisson), chaque os décalé de
+    son LAG, et l'interpolation Blender (Back, Quint, Quad) posée sur les F-curves. C'est cette Action que
+    l'export lit ensuite : on peut la retoucher à la main dans Blender et relancer l'export."""
+    act = bpy.data.actions.new(arm.name + "_" + name)
+    act.use_fake_user = True
+    arm.animation_data_create()
+    arm.animation_data.action = act
+    rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
+    order = [b for b in arm.pose.bones if b.name != "HumanoidRootPart"]
+    last = clip["length"] * FPS
+    for (t, pose, _) in clip["keys"]:
+        w, _ = fk15(pose)
+        for pb in order:  # parents avant enfants : chaque valeur locale est prise dans la même pose clé
+            pb.matrix = to_bl(w[pb.name] @ REST_WORLD["R15"][pb.name].inverted()) @ rest[pb.name]
+            bpy.context.view_layer.update()
+            fr = min(max((t + LAG.get(pb.name, 0.0)) * FPS, 0), last)
+            pb.keyframe_insert("location", frame=fr)
+            pb.keyframe_insert("rotation_quaternion", frame=fr)
+    cb = anim_utils.action_get_channelbag_for_slot(act, arm.animation_data.action_slot)
+    eases = [k[2] for k in clip["keys"][1:]] + [None]
+    for fc in cb.fcurves:
+        for i, kp in enumerate(sorted(fc.keyframe_points, key=lambda k: k.co.x)):
+            mode, easing = BL_EASE[eases[min(i, len(eases) - 1)]]
+            kp.interpolation = mode
+            kp.easing = easing
+    return act
+
+def read_blender(arm, act, frame):
+    """Pose ÉVALUÉE par Blender à cette image -> CFrame monde Roblox de chaque pièce R15."""
+    arm.animation_data.action = act
+    scene.frame_set(int(frame), subframe=frame - int(frame))
+    rest = {b.name: b.matrix_local for b in arm.data.bones}
+    w = {"HumanoidRootPart": Matrix.Identity(4)}
+    for pb in arm.pose.bones:
+        if pb.name != "HumanoidRootPart":
+            w[pb.name] = B.inverted() @ (pb.matrix @ rest[pb.name].inverted()) @ B @ REST_WORLD["R15"][pb.name]
+    return w
+
+def joints15(w):
+    T = {}
+    for (jn, p0, p1, c0, c1) in R15:
+        T[p1] = tr(c0).inverted() @ w[p0].inverted() @ w[p1] @ tr(c1)
+    return T
+
 report = {}
 for name, clip in CLIPS.items():
     n = int(round(clip["length"] * FPS))
+    act15 = author_clip(arm15, name, clip)
     frames15, frames6, worlds15, worlds6 = [], [], [], []
     for f in range(n + 1):
-        t = f / FPS
-        pose = sample(clip, t)
-        w15, T15 = fk15(pose)
+        w15 = read_blender(arm15, act15, f)
         T6 = r6_from(w15)
-        frames15.append((t, T15)); frames6.append((t, T6))
-        worlds15.append((t, w15)); worlds6.append((t, world6(T6)))
+        frames15.append((f / FPS, joints15(w15))); frames6.append((f / FPS, T6))
+        worlds15.append((f / FPS, w15)); worlds6.append((f / FPS, world6(T6)))
+    arm15.animation_data.action = None
+    track = arm15.animation_data.nla_tracks.new(); track.name = name; track.strips.new(name, 0, act15)
     write_rbxmx(os.path.join(RBX, "R15_%s.rbxmx" % name), name + "_R15", clip, frames15, CH15)
     write_rbxmx(os.path.join(RBX, "R6_%s.rbxmx" % name), name + "_R6", clip, frames6, CH6)
-    key_rig(arm15, name, worlds15)
-    key_rig(arm6, name, worlds6)
+    key_rig(arm6, name, worlds6)  # le jeu R6 est dérivé du R15 évalué par Blender, puis cuit image par image
     # contrôle : position des poings à l'impact (devant = Z négatif)
     hf = round(clip.get("hit", 0) * FPS)
     w = worlds15[min(hf, n)][1]

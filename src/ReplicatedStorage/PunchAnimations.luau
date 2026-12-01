@@ -27,19 +27,19 @@ PA.Clips = {
 		StudsPerSecond = 8},
 	-- préparation : remonte les gants, secoue la tête, roule le cou
 	-- v4 (chorégraphie blender/punch_choreo.py : IK bras + jambes, pas d'appel, fentes, saut, torsions complètes)
-	Prep = {Id = rbx(90318913693810), R6Id = rbx(130812503831887), Start = 0, Stop = 1.5, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action, Fade = 0.2},
+	Prep = {Id = rbx(94315257956479), R6Id = rbx(130292548546618), Start = 0, Stop = 1.5, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action, Fade = 0.2},
 	-- garde en boucle : rebonds sur les pieds, balancement du poids
-	Guard = {Id = rbx(111144745365619), R6Id = rbx(108358756628562), Looped = true, Priority = Enum.AnimationPriority.Action, Fade = 0.2},
-	Jab = {Id = rbx(82218369828579), R6Id = rbx(85754234459663), Start = 0, Stop = 0.6, Hit = 0.28, Priority = Enum.AnimationPriority.Action2, Fade = 0.08},
+	Guard = {Id = rbx(74573901775941), R6Id = rbx(128256109795618), Looped = true, Priority = Enum.AnimationPriority.Action, Fade = 0.2},
+	Jab = {Id = rbx(103620732531323), R6Id = rbx(122259308862859), Start = 0, Stop = 0.65, Hit = 0.27, Priority = Enum.AnimationPriority.Action2, Fade = 0.08},
 	-- cross du bras arrière : rotation complète des hanches, talon qui pivote
-	Cross = {Id = rbx(86464546242673), R6Id = rbx(136011175597987), Start = 0, Stop = 0.7, Hit = 0.3, Priority = Enum.AnimationPriority.Action2, Fade = 0.06},
+	Cross = {Id = rbx(72339345119688), R6Id = rbx(122691036184175), Start = 0, Stop = 0.75, Hit = 0.28, Priority = Enum.AnimationPriority.Action2, Fade = 0.06},
 	-- uppercut sauté : accroupi, détente, poing vers le ciel, réception
-	Uppercut = {Id = rbx(95326660901870), R6Id = rbx(118383381051762), Start = 0, Stop = 1.3, Hit = 0.42, Priority = Enum.AnimationPriority.Action2, Fade = 0.08},
+	Uppercut = {Id = rbx(91844713661908), R6Id = rbx(120417460607789), Start = 0, Stop = 1.35, Hit = 0.36, Priority = Enum.AnimationPriority.Action2, Fade = 0.08},
 	-- armé pendant l'envol du sac : torsion complète + tremblement de puissance
-	Charge = {Id = rbx(97075759738157), R6Id = rbx(100909506066560), Looped = true, Priority = Enum.AnimationPriority.Action2, Fade = 0.2},
+	Charge = {Id = rbx(124878126793496), R6Id = rbx(116910978181549), Looped = true, Priority = Enum.AnimationPriority.Action2, Fade = 0.2},
 	-- coup final : fente profonde, jambe arrière qui s'envole ; le poing reste tendu
-	Final = {Id = rbx(130742511521689), R6Id = rbx(84829837642842), Start = 0, Stop = 1.4, Hit = 0.45, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.1},
-	Recover = {Id = rbx(93657438624415), R6Id = rbx(127836201735156), Start = 0, Stop = 0.9, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.15},
+	Final = {Id = rbx(139129595404894), R6Id = rbx(107319495251443), Start = 0, Stop = 1.4, Hit = 0.4, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.1},
+	Recover = {Id = rbx(88803782782883), R6Id = rbx(72821358572914), Start = 0, Stop = 0.9, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.15},
 	-- frappe chanceuse (intro) : pas encore de clip dédié -> garde
 	LuckyIntro = nil,
 }
