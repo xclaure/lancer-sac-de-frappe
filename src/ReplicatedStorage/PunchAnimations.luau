@@ -17,27 +17,27 @@
 
 local PA = {}
 
-PA.RigType = Enum.HumanoidRigType.R15 -- le jeu force le R15 (Paramètres du jeu > Avatar)
-
--- Animations créées image clé par image clé (outil ServerStorage.PunchAnimAuthoring + données
--- ServerStorage.PunchAnimSpecs, sources dans ServerStorage.PunchAnimationSources), publiées sur le compte du créateur.
+-- Clips créés dans Blender (blender/build_punch_anims.py : courbes Back pour les coups, Quint pour l'anticipation,
+-- follow-through après chaque coup, marqueur "Hit" à l'impact), un jeu R15 (Id) et un jeu R6 simplifié (R6Id).
+-- Le rig n'est jamais forcé : AnimationController lit Humanoid.RigType au chargement.
+local function rbx(id) return "rbxassetid://" .. id end
 PA.Clips = {
-	-- course d'élan : l'animation de course native de Roblox (R15). Sa vitesse de lecture suit la vitesse
-	-- réelle du corps (StudsPerSecond à vitesse 1) pour que les pieds ne glissent pas.
-	Run = {Id = "rbxassetid://913376220", Looped = true, Priority = Enum.AnimationPriority.Movement, Fade = 0.15,
-		StudsPerSecond = 16},
-	-- garde en boucle (le clip boucle tout seul)
-	Guard = {Id = "rbxassetid://95427849531736", Looped = true, Priority = Enum.AnimationPriority.Action, Fade = 0.2},
-	Jab = {Id = "rbxassetid://138543479981094", Start = 0, Stop = 0.34, Hit = 0.12, Priority = Enum.AnimationPriority.Action2, Fade = 0.08},
-	Cross = {Id = "rbxassetid://115238251110054", Start = 0, Stop = 0.55, Hit = 0.2, Priority = Enum.AnimationPriority.Action2, Fade = 0.08},
-	Uppercut = {Id = "rbxassetid://131766985855827", Start = 0, Stop = 1.2, Hit = 0.42, Priority = Enum.AnimationPriority.Action2, Fade = 0.1},
-	-- armé pendant la jauge (le sac flotte) : boucle de respiration
-	Charge = {Id = "rbxassetid://132861748983696", Looped = true, Priority = Enum.AnimationPriority.Action2, Fade = 0.2},
-	-- coup final : l'impact (Hit) arrive pile quand le sac retombe à hauteur du poing ; le poing reste tendu
-	Final = {Id = "rbxassetid://99507017332514", Start = 0, Stop = 1.3, Hit = 0.55, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.12},
-	Recover = {Id = "rbxassetid://103903533869863", Start = 0, Stop = 0.8, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.15},
+	-- approche : marche native de Roblox ; sa vitesse de lecture suit la vitesse réelle du corps
+	Run = {Id = rbx(913402848), R6Id = rbx(180426354), Looped = true, Priority = Enum.AnimationPriority.Movement, Fade = 0.15,
+		StudsPerSecond = 8},
+	-- préparation : remonte les gants, secoue la tête, roule le cou
+	Prep = {Id = rbx(75832359119748), R6Id = rbx(123452247371253), Start = 0, Stop = 1.5, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action, Fade = 0.2},
+	-- garde en boucle, rebond sur les pieds
+	Guard = {Id = rbx(137539462765246), R6Id = rbx(94948462956961), Looped = true, Priority = Enum.AnimationPriority.Action, Fade = 0.2},
+	Jab = {Id = rbx(84604514658308), R6Id = rbx(108780322850807), Start = 0, Stop = 0.55, Hit = 0.25, Priority = Enum.AnimationPriority.Action2, Fade = 0.08},
 	-- double gauche : même clip que Jab, piste séparée (enchaînement sans coupure)
-	Jab2 = {Id = "rbxassetid://138543479981094", Start = 0, Stop = 0.34, Hit = 0.12, Priority = Enum.AnimationPriority.Action2, Fade = 0.06},
+	Jab2 = {Id = rbx(84604514658308), R6Id = rbx(108780322850807), Start = 0, Stop = 0.55, Hit = 0.25, Priority = Enum.AnimationPriority.Action2, Fade = 0.06},
+	Uppercut = {Id = rbx(123186815109062), R6Id = rbx(83611692684718), Start = 0, Stop = 0.8, Hit = 0.33, Priority = Enum.AnimationPriority.Action2, Fade = 0.1},
+	-- armé pendant l'envol du sac : boucle de respiration
+	Charge = {Id = rbx(110516587170253), R6Id = rbx(94693123005831), Looped = true, Priority = Enum.AnimationPriority.Action2, Fade = 0.2},
+	-- coup final : l'impact (Hit) arrive quand le sac retombe à hauteur du poing ; le poing reste tendu
+	Final = {Id = rbx(78352282518543), R6Id = rbx(98803777225620), Start = 0, Stop = 1.3, Hit = 0.45, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.12},
+	Recover = {Id = rbx(122928717579693), R6Id = rbx(109506143487892), Start = 0, Stop = 0.8, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.15},
 	-- frappe chanceuse (intro) : pas encore de clip dédié -> garde
 	LuckyIntro = nil,
 }
@@ -96,7 +96,7 @@ function PA.Sample(phase, t, hold)
 		if t < PA.Run.Duration then
 			return nil -- approche : vraie marche, jouée par la locomotion
 		elseif t < Seq.PrepEnd and t < tl.Steps[1].StartT then
-			return PA.Clips.Prep and "Prep" or "Guard", nil, t - PA.Run.Duration -- préparation (gants, tête, cou)
+			return "Prep", t - PA.Run.Duration, t - PA.Run.Duration -- préparation (gants, tête, cou)
 		end
 		for i = #tl.Steps, 1, -1 do
 			local s = tl.Steps[i]

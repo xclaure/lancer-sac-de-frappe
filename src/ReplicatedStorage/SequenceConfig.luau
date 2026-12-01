@@ -27,5 +27,6 @@ SequenceConfig.SequenceEnd = 10.0 -- retour en garde / repos
 SequenceConfig.JuggleHeight = 6.5 -- hauteur prise par le sac après l'uppercut (studs)
 SequenceConfig.ShakeHit = {Amplitude = 0.35, Duration = 0.12} -- secousse caméra sur un coup du combo
 SequenceConfig.BagDeform = {Min = 0.12, Max = 0.35} -- écrasement du sac (fraction) selon la force reçue
+SequenceConfig.SkinnedBag = true -- sac riggé (ReplicatedStorage.BagRig) ; false = les 8 sacs en pièces d'origine
 
 return SequenceConfig

@@ -48,7 +48,15 @@ function AnimationController:Load(name)
 		self.Tracks[name] = false
 		return nil
 	end
-	local ids = def.Variants or (def.Id and {{Id = def.Id, Weight = 1}}) or {}
+	-- le rig n'est jamais forcé : un avatar R6 reçoit la version R6 du clip (R6Id), sinon le clip est ignoré
+	local humanoid = self.Character and self.Character:FindFirstChildOfClass("Humanoid")
+	local isR6 = humanoid ~= nil and humanoid.RigType == Enum.HumanoidRigType.R6
+	local ids
+	if isR6 then
+		ids = def.R6Id and {{Id = def.R6Id, Weight = 1}} or {}
+	else
+		ids = def.Variants or (def.Id and {{Id = def.Id, Weight = 1}}) or {}
+	end
 	local list = {}
 	for _, v in ipairs(ids) do
 		if v.Id then

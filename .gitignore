@@ -8,6 +8,9 @@
 
 sourcemap.json
 
+# Blender auto-backups
+*.blend1
+
 # Videos (too heavy for git; kept on disk)
 *.mp4
 

@@ -1492,7 +1492,21 @@ function ItemVisuals.BuildBag(parent, tier)
 		m = model, data = data, mat = data.Material,
 		accentMat = data.Neon and Enum.Material.Neon or Enum.Material.Metal,
 	}
-	bagBuilders[tier](c)
+	-- sac riggé (Blender : os Base / Bottom / Mid / Top) : il se déforme par ses os (voir deformBag) ;
+	-- SequenceConfig.SkinnedBag = false rend les 8 sacs en pièces d'origine
+	local rigTemplate = Config.Sequence.SkinnedBag and game:GetService("ReplicatedStorage"):FindFirstChild("BagRig")
+	if rigTemplate then
+		local mp = rigTemplate:Clone()
+		mp.Name = "Body"
+		mp.Color = data.Main
+		mp.Material = c.mat or Enum.Material.SmoothPlastic
+		mp.Reflectance = data.Reflect or 0
+		mp.CFrame = CFrame.new()
+		mp.Parent = model
+		model:SetAttribute("Skinned", true)
+	else
+		bagBuilders[tier](c)
+	end
 
 	local fx = data.Fx
 	if fx then
@@ -1599,6 +1613,12 @@ RunService.RenderStepped:Connect(function()
 			if not st then
 				st = {model = ItemVisuals.BuildBag(getFolder(), other:GetAttribute("BagTier") or 1), offset = 0, vel = 0, born = nowClock, lastT = -1}
 				bags[other] = st
+				-- amplitude de la déformation selon la force du joueur (valeur répliquée par le serveur)
+				local ls = other:FindFirstChild("leaderstats")
+				local strengthValue = ls and ls:FindFirstChild("Strength")
+				local P = Config.GetPunchPower(strengthValue and strengthValue.Value or 0)
+				local d = Config.Sequence.BagDeform
+				st.model:SetAttribute("DeformGain", (d.Min + (d.Max - d.Min) * P) / d.Max)
 				hitSpark(bagCFrame(root).Position, white, 10, 6)
 			end
 			-- combo : une impulsion à chaque instant de contact
@@ -2241,6 +2261,20 @@ ItemVisuals.PixelBurst = pixelBurst
 local deformCache = setmetatable({}, {__mode = "k"})
 local function deformBag(model, s)
 	if not model or not model.Parent then return end
+	if model:GetAttribute("Skinned") then
+		-- sac riggé : le coup enfonce le milieu (Mid), le haut et le bas suivent en retard ; amplitude selon la force
+		local c = deformCache[model]
+		if not c then
+			local body = model:FindFirstChild("Body")
+			c = body and {Mid = body:FindFirstChild("Mid", true), Top = body:FindFirstChild("Top", true), Bottom = body:FindFirstChild("Bottom", true)} or {}
+			deformCache[model] = c
+		end
+		local a = (1 - s.Z) / 0.55 * (model:GetAttribute("DeformGain") or 1) -- > 0 écrasé, < 0 étiré
+		if c.Mid then c.Mid.Transform = CFrame.new(0, 0, -1.1 * a) end
+		if c.Top then c.Top.Transform = CFrame.new(0, -0.15 * a, -0.45 * a) * CFrame.Angles(0.25 * a, 0, 0) end
+		if c.Bottom then c.Bottom.Transform = CFrame.new(0, 0.15 * a, -0.5 * a) * CFrame.Angles(-0.25 * a, 0, 0) end
+		return
+	end
 	local piv = model:GetPivot()
 	local c = deformCache[model]
 	if not c then

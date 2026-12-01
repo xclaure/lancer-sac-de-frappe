@@ -18,11 +18,13 @@ local L = {}
 
 -- LOCOMOTION (natives Roblox)
 L.Idle = {Variants = {{Id = rbx(507766388), Weight = 9}, {Id = rbx(507766666), Weight = 1}}, Priority = AP.Idle, Looped = true, Group = "Locomotion"}
-L.Walk = {Id = rbx(913402848), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
-L.Run = {Id = rbx(913376220), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
-L.Jump = {Id = rbx(507765000), Priority = AP.Locomotion, Looped = false, Group = "Locomotion"}
-L.Fall = {Id = rbx(507767968), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
-L.Climb = {Id = rbx(507765644), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
+-- R6Id : version R6 (animations natives R6 de Roblox), choisie à l'exécution selon Humanoid.RigType
+L.Idle.R6Id = rbx(180435571)
+L.Walk = {Id = rbx(913402848), R6Id = rbx(180426354), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
+L.Run = {Id = rbx(913376220), R6Id = rbx(180426354), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
+L.Jump = {Id = rbx(507765000), R6Id = rbx(125750702), Priority = AP.Locomotion, Looped = false, Group = "Locomotion"}
+L.Fall = {Id = rbx(507767968), R6Id = rbx(180436148), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
+L.Climb = {Id = rbx(507765644), R6Id = rbx(180436334), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
 L.Swim = {Id = rbx(913384386), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
 L.SwimIdle = {Id = rbx(913389285), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
 L.Sit = {Id = rbx(2506281703), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
@@ -59,7 +61,7 @@ L.LandHeavy = {Id = rbx(100393212848649), Priority = AP.Reaction, Looped = false
 -- COUP DE POING : clips définis dans PunchAnimations, préfixés "Punch."
 for name, clip in pairs(PunchAnimations.Clips) do
 	L["Punch." .. name] = {
-		Id = clip.Id, Priority = clip.Priority, Looped = clip.Looped == true and clip.Start == nil,
+		Id = clip.Id, R6Id = clip.R6Id, Priority = clip.Priority, Looped = clip.Looped == true and clip.Start == nil,
 		Group = "Punch", Markers = clip.Hit and {"Hit"} or nil, Fade = clip.Fade,
 		Segment = clip, -- infos d'extrait (Start/Stop/Hit/HoldAtEnd...) pour l'ActionController
 	}
