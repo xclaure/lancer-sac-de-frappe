@@ -1,0 +1,2 @@
+-- Remplace le script de sons de personnage par défaut de Roblox (ses pas changeaient de son selon le matériau).
+-- Les pas sont joués par le script Footsteps.

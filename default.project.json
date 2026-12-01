@@ -1,0 +1,46 @@
+{
+  "name": "LancerUnSacDeFrappe",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "GameConfig": { "$path": "src/ReplicatedStorage/GameConfig.luau" },
+      "ItemVisuals": { "$path": "src/ReplicatedStorage/ItemVisuals.luau" },
+      "GloveModel": { "$path": "src/ReplicatedStorage/GloveModel.luau" },
+      "GameSounds": { "$path": "src/ReplicatedStorage/GameSounds.luau" },
+      "PunchAnimations": { "$path": "src/ReplicatedStorage/PunchAnimations.luau" },
+      "AnimationFramework": { "$path": "src/ReplicatedStorage/AnimationFramework" }
+    },
+
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "ThrowServer": { "$path": "src/ServerScriptService/ThrowServer.server.luau" }
+    },
+
+    "ServerStorage": {
+      "$ignoreUnknownInstances": true,
+      "RetroDecorBuilder": { "$path": "src/ServerStorage/RetroDecorBuilder.luau" },
+      "PunchAnimAuthoring": { "$path": "src/ServerStorage/PunchAnimAuthoring.luau" },
+      "PunchAnimSpecs": { "$path": "src/ServerStorage/PunchAnimSpecs.luau" },
+      "CharacterAnimSpecs": { "$path": "src/ServerStorage/CharacterAnimSpecs.luau" },
+      "MapV2Builder": { "$path": "src/ServerStorage/MapV2Builder.luau" },
+      "MapStyler": { "$path": "src/ServerStorage/MapStyler.luau" },
+      "ZoneProps": { "$path": "src/ServerStorage/ZoneProps.luau" }
+    },
+
+    "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": {
+        "$ignoreUnknownInstances": true,
+        "ThrowClient": { "$path": "src/StarterPlayerScripts/ThrowClient.client.luau" },
+        "RbxCharacterSounds": { "$path": "src/StarterPlayerScripts/RbxCharacterSounds.client.luau" },
+        "Footsteps": { "$path": "src/StarterPlayerScripts/Footsteps.client.luau" }
+      },
+      "StarterCharacterScripts": {
+        "$ignoreUnknownInstances": true,
+        "Animate": { "$path": "src/StarterCharacterScripts/Animate.client.luau" }
+      }
+    }
+  }
+}

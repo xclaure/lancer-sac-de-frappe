@@ -1,0 +1,22 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '.\marketing\raw_gameplay.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    DeviceOsPlatform: Win32
+    DeviceOsVersion : Windows 11 - PlatformId 2, Version 10.0, Build 26300
+    DeviceManufacturer: HP
+    DeviceName      : PC
+    MBSysRAM        : 32400
+    RobloxVersion   : 0.748.0.7481526
+  Duration: 00:00:19.91, start: 0.000000, bitrate: 4691 kb/s
+  Stream #0:0[0x1](eng): Video: h264 (Main) (avc1 / 0x31637661), yuv420p(progressive), 1328x784 [SAR 1:1 DAR 83:49], 4566 kb/s, 10.07 fps, 15 tbr, 1k tbn (default)
+    Metadata:
+      handler_name    : Bento4 Video Handler
+      vendor_id       : [0][0][0][0]
+      encoder         : RobloxGameEngine
+  Stream #0:1[0x2](eng): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 128 kb/s (default)
+    Metadata:
+      handler_name    : Bento4 Sound Handler
+      vendor_id       : [0][0][0][0]
+At least one output file must be specified

@@ -1,0 +1,17 @@
+# Project place file
+/MonJeu.rbxlx
+/jeu.rbxlx
+
+# Roblox Studio lock files
+/*.rbxlx.lock
+/*.rbxl.lock
+
+sourcemap.json
+
+# Videos (too heavy for git; kept on disk)
+*.mp4
+
+# Leftovers of the Rojo template (not used by default.project.json)
+/src/client/
+/src/server/
+/src/shared/
