@@ -21,7 +21,7 @@ L.Idle = {Variants = {{Id = rbx(507766388), Weight = 9}, {Id = rbx(507766666), W
 -- R6Id : version R6 (animations natives R6 de Roblox), choisie à l'exécution selon Humanoid.RigType
 L.Idle.R6Id = rbx(180435571)
 L.Walk = {Id = rbx(913402848), R6Id = rbx(180426354), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
-L.Run = {Id = rbx(913376220), R6Id = rbx(180426354), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
+L.Run = {Id = rbx(913376220), R6Id = rbx(134100464071593), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
 L.Jump = {Id = rbx(507765000), R6Id = rbx(125750702), Priority = AP.Locomotion, Looped = false, Group = "Locomotion"}
 L.Fall = {Id = rbx(507767968), R6Id = rbx(180436148), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
 L.Climb = {Id = rbx(507765644), R6Id = rbx(180436334), Priority = AP.Locomotion, Looped = true, Group = "Locomotion"}
@@ -51,8 +51,8 @@ L.ToolSlash = {Id = rbx(522635514), Priority = AP.Emote, Looped = false, Group =
 L.ToolLunge = {Id = rbx(522638767), Priority = AP.Emote, Looped = false, Group = "Tool"}
 
 -- ACTIONS DU JEU (clips du jeu)
-L.Hold = {Id = rbx(75108369430543), Priority = AP.Hold, Looped = true, Group = "Hold"}         -- objet tenu à deux mains (bras)
-L.Training = {Id = rbx(114456805912568), Priority = AP.Training, Looped = true, Group = "Training"} -- curl d'haltères
+L.Hold = {Id = rbx(75108369430543), R6Id = rbx(70879486304289), Priority = AP.Hold, Looped = true, Group = "Hold"}         -- objet tenu à deux mains (bras)
+L.Training = {Id = rbx(114456805912568), R6Id = rbx(70992353855233), Priority = AP.Training, Looped = true, Group = "Training"} -- curl d'haltères
 L.LuckyIntro = {Id = rbx(111429594948521), Priority = AP.Combat, Looped = false, Group = "Punch"}   -- intro de la frappe chanceuse
 
 -- RÉACTIONS (clips du jeu)

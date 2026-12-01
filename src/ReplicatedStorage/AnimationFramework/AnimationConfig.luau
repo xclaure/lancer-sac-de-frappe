@@ -6,8 +6,8 @@ return {
 	SpeedSmoothing = 10,     -- lissage de la vitesse (accélération / décélération progressives), 1/s
 	IdleBelow = 0.6,         -- en dessous : idle
 	MoveFullAt = 2.5,        -- au-dessus : locomotion à plein poids (fondu idle <-> marche entre les deux)
-	RunBlendFrom = 11,       -- début du mélange marche -> course
-	RunBlendTo = 17,         -- course à plein poids
+	RunBlendFrom = 8,        -- début du mélange marche -> course
+	RunBlendTo = 12,         -- course à plein poids (l'approche du combo court à ~13 studs/s)
 	WalkAnimSpeed = 8,       -- vitesse (studs/s) pour laquelle l'animation de marche est jouée à x1
 	RunAnimSpeed = 16,       -- idem course (les pieds ne glissent pas)
 	MinPlaybackSpeed = 0.35,

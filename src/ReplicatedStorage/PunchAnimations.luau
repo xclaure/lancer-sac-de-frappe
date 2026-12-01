@@ -22,9 +22,9 @@ local PA = {}
 -- Le rig n'est jamais forcé : AnimationController lit Humanoid.RigType au chargement.
 local function rbx(id) return "rbxassetid://" .. id end
 PA.Clips = {
-	-- approche : marche native de Roblox ; sa vitesse de lecture suit la vitesse réelle du corps
-	Run = {Id = rbx(913402848), R6Id = rbx(180426354), Looped = true, Priority = Enum.AnimationPriority.Movement, Fade = 0.15,
-		StudsPerSecond = 8},
+	-- approche : course (R15 native, R6 créée dans Blender) ; sa vitesse de lecture suit la vitesse réelle du corps
+	Run = {Id = rbx(913376220), R6Id = rbx(134100464071593), Looped = true, Priority = Enum.AnimationPriority.Movement, Fade = 0.15,
+		StudsPerSecond = 16},
 	-- préparation : remonte les gants, secoue la tête, roule le cou
 	-- v4 (chorégraphie blender/punch_choreo.py : IK bras + jambes, pas d'appel, fentes, saut, torsions complètes)
 	Prep = {Id = rbx(94315257956479), R6Id = rbx(115466638887958), Start = 0, Stop = 1.5, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action, Fade = 0.2},

@@ -11,8 +11,8 @@ SequenceConfig.ClickWindow = 0.25 -- le client peut dater son clic au plus ça d
 SequenceConfig.RespawnTag = "PlateRespawn" -- Part invisible (attribut PlateRespawn = true) derrière la plaque
 
 -- Séquence (temps depuis le clic) ----------------------------------------------------------------
-SequenceConfig.Approach = {Duration = 1.5, Distance = 5} -- marche vers le sac
-SequenceConfig.PrepEnd = 3.0 -- préparation : remonte les gants, secoue la tête, roule le cou
+SequenceConfig.Approach = {Duration = 0.75, Distance = 10} -- course d'élan vers le sac (~13 studs/s)
+SequenceConfig.PrepEnd = 2.25 -- préparation (clip de 1,5 s) : remonte les gants, secoue la tête, roule le cou
 SequenceConfig.GuardEnd = 3.8 -- garde, rebond sur les pieds
 -- impacts du combo (instant où le poing touche le sac)
 SequenceConfig.Hits = {

@@ -114,3 +114,32 @@ CLIPS6 = {
     "Final": [(0, CH6, None), (0.32, FL6, "quint_inout"), (0.4, FH6, "back_out"), (0.56, FO6, "quad_out"), (1.4, FHL6, "quint_inout")],
     "Recover": [(0, FHL6, None), (0.45, RM6, "quint_inout"), (0.9, RE6, "back_out")],
 }
+
+# --- Clips R6 hors combat (bras seuls : les jambes continuent de marcher) ----------------------------------
+# objet tenu : posé devant soi à (0, -0,55, -1,75) par ThrowClient ; les deux bras viennent le tenir
+HOLD_A = make6(R=(0.45, -0.45, -1.55), L=(-0.45, -0.45, -1.55))
+HOLD_B = make6(R=(0.45, -0.38, -1.58), L=(-0.45, -0.38, -1.58))
+# curl d'haltères alterné (entraînement) : un bras monte au niveau de l'épaule pendant que l'autre descend
+CURL_R = make6(R=(0.95, 0.75, -0.75), L=(-1.45, -1.45, -0.3))
+CURL_L = make6(R=(1.45, -1.45, -0.3), L=(-0.95, 0.75, -0.75))
+ARMS = {"Right Arm", "Left Arm"}
+EXTRA6 = {
+    "Hold": dict(length=2.2, loop=True, prio=2, parts=ARMS,
+                 keys=[(0, HOLD_A, None), (1.1, HOLD_B, "quad_inout"), (2.2, HOLD_A, "quad_inout")]),
+    "Training": dict(length=1.0, loop=True, prio=3, parts=ARMS,
+                     keys=[(0, CURL_R, None), (0.5, CURL_L, "quad_inout"), (1.0, CURL_R, "quad_inout")]),
+}
+
+# course R6 (approche + locomotion « run ») : buste penché, balancier de bras ample, rebond, genoux hauts
+def run_pose(side, phase):
+    s = 1 if side == "R" else -1  # jambe droite devant si s = 1
+    if phase == "contact":
+        return make6(root=(0, -0.2, 0), torso=(-16, 6 * s, 0), head=(12, -6 * s, 0),
+                     RF=(0.5, -2.55, -1.35 * s), LF=(-0.5, -2.35, 1.25 * s),
+                     R=(1.35, -0.5, 1.05 * s), L=(-1.2, 0.5, -1.25 * s))
+    return make6(root=(0, 0.22, 0), torso=(-18, 0, 0), head=(14, 0, 0),
+                 RF=(0.5, -2.95 if s == 1 else -1.95, -0.1 if s == 1 else 0.75), LF=(-0.5, -1.95 if s == 1 else -2.95, 0.75 if s == 1 else -0.1),
+                 R=(1.5, -0.9, 0.2), L=(-1.5, -0.9, 0.2))
+RUN_R, RUN_RP, RUN_L, RUN_LP = run_pose("R", "contact"), run_pose("R", "pass"), run_pose("L", "contact"), run_pose("L", "pass")
+EXTRA6["Run"] = dict(length=0.5, loop=True, prio=1, parts=None,
+                     keys=[(0, RUN_R, None), (0.125, RUN_RP, "quad_out"), (0.25, RUN_L, "quad_in"), (0.375, RUN_LP, "quad_out"), (0.5, RUN_R, "quad_in")])

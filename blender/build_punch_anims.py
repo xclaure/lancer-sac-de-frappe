@@ -203,9 +203,10 @@ class Ref:
     def next(cls):
         cls.n += 1; return "RBX%d" % cls.n
 
+ONLY_PARTS = None  # ensemble de pièces animées (clip partiel, ex. bras seuls) ; None = tout le corps
 def pose_xml(name, children_of, transforms, weight_root=False):
     m = transforms.get(name, Matrix.Identity(4))
-    w = 0 if weight_root else 1
+    w = 0 if weight_root or (ONLY_PARTS and name not in ONLY_PARTS) else 1  # partiel : le reste du corps reste libre
     s = '<Item class="Pose" referent="%s"><Properties><string name="Name">%s</string><CoordinateFrame name="CFrame">%s</CoordinateFrame>' % (Ref.next(), name, cframe_xml(m))
     s += '<token name="EasingDirection">0</token><token name="EasingStyle">0</token><float name="Weight">%d</float></Properties>' % w
     for c in children_of.get(name, []):
@@ -431,6 +432,20 @@ for name, clip in CLIPS.items():
                     "R_hand": [round(c, 2) for c in w["RightHand"].translation],
                     "L_hand": [round(c, 2) for c in w["LeftHand"].translation],
                     "R6_R_arm_end": [round(c, 2) for c in (worlds6[min(hf, n)][1]["Right Arm"] @ tr((0, -1, 0))).translation]}
+
+# clips R6 hors combat (objet tenu, entraînement, course) : mêmes principes, éventuellement bras seuls
+for name, ex in EXTRA6.items():
+    n = int(round(ex["length"] * FPS))
+    act6 = author_clip6(arm6, name, ex["keys"], ex["length"])
+    frames6 = []
+    for f in range(n + 1):
+        w6, T6 = read_blender6(arm6, act6, f)
+        frames6.append((f / FPS, T6))
+    arm6.animation_data.action = None
+    track = arm6.animation_data.nla_tracks.new(); track.name = name; track.strips.new(name, 0, act6)
+    ONLY_PARTS = ex["parts"]
+    write_rbxmx(os.path.join(RBX, "R6_%s.rbxmx" % name), name + "_R6", ex, frames6, CH6)
+    ONLY_PARTS = None
 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "punch_anims.blend"))
 for rig in (arm15, arm6):
