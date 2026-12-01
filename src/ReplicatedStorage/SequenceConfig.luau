@@ -17,7 +17,7 @@ SequenceConfig.GuardEnd = 3.8 -- garde, rebond sur les pieds
 -- impacts du combo (instant où le poing touche le sac)
 SequenceConfig.Hits = {
 	{Clip = "Jab", HitT = 4.0},
-	{Clip = "Jab2", HitT = 4.55},
+	{Clip = "Cross", HitT = 4.6},
 	{Clip = "Uppercut", HitT = 5.3}, -- envoie le sac vers le haut
 }
 SequenceConfig.FinalStart = 7.0 -- le sac redescend : début du coup final (au ralenti)

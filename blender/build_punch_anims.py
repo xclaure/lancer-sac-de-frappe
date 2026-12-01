@@ -83,123 +83,8 @@ def fk15(pose):
         world[p1] = world[p0] @ tr(c0) @ Tj @ tr(c1).inverted()
     return world, T
 
-# --- Poses (axes Roblox, degrés, relatives au parent ; "root" = décalage du bassin en studs) ----------------
-def P(**kw): return kw
-IDLE = P()
-GUARD = P(root=(0, -0.25, 0), LowerTorso=(0, -20, 0), UpperTorso=(-8, -5, 0), Head=(8, 22, 0),
-          RightUpperArm=(38, 0, -18), RightLowerArm=(118, 0, 0), RightHand=(-20, 0, 0),
-          LeftUpperArm=(52, 0, 14), LeftLowerArm=(104, 0, 0), LeftHand=(-20, 0, 0),
-          LeftUpperLeg=(18, 0, 0), LeftLowerLeg=(-26, 0, 0), LeftFoot=(8, 0, 0),
-          RightUpperLeg=(-8, 0, 0), RightLowerLeg=(-22, 0, 0), RightFoot=(30, 0, 0))
-def with_(base, **kw):
-    d = dict(base); d.update(kw); return d
-GUARD_UP = with_(GUARD, root=(0, -0.1, 0))
-# préparation
-GLOVES_UP = with_(GUARD, root=(0, -0.05, 0), LowerTorso=(0, -10, 0), Head=(4, 10, 0))
-SHAKE_L = with_(GLOVES_UP, Head=(4, -14, -6))
-SHAKE_R = with_(GLOVES_UP, Head=(4, 30, 6))
-ROLL_A = with_(GLOVES_UP, Head=(-14, 10, 16))
-ROLL_B = with_(GLOVES_UP, Head=(12, 10, -14))
-# jab (gauche)
-JAB_LOAD = with_(GUARD, root=(0, -0.32, 0.08), UpperTorso=(-6, 2, 0), LeftUpperArm=(44, 0, 16), LeftLowerArm=(112, 0, 0))
-JAB_HIT = with_(GUARD, root=(0, -0.3, -0.25), LowerTorso=(0, -28, 0), UpperTorso=(-12, -14, 0), Head=(10, 38, 0),
-                LeftUpperArm=(90, 0, 4), LeftLowerArm=(4, 0, 0), LeftHand=(0, 0, 0))
-JAB_OVER = with_(JAB_HIT, LeftUpperArm=(94, 0, 2), LeftLowerArm=(0, 0, 0), UpperTorso=(-13, -18, 0))
-# uppercut (droit) qui envoie le sac vers le haut
-UP_LOAD = with_(GUARD, root=(0, -0.62, 0.05), LowerTorso=(0, -34, 0), UpperTorso=(-18, -12, -10), Head=(18, 40, 0),
-                RightUpperArm=(8, 0, -10), RightLowerArm=(96, 0, 0), LeftUpperLeg=(32, 0, 0), LeftLowerLeg=(-52, 0, 0),
-                RightUpperLeg=(6, 0, 0), RightLowerLeg=(-48, 0, 0))
-UP_HIT = with_(GUARD, root=(0, 0.12, -0.15), LowerTorso=(0, 18, 0), UpperTorso=(10, 16, 6), Head=(-14, 6, 0),
-               RightUpperArm=(150, 0, -12), RightLowerArm=(42, 0, 0), RightHand=(10, 0, 0), RightFoot=(40, 0, 0))
-UP_OVER = with_(UP_HIT, RightUpperArm=(166, 0, -8), RightLowerArm=(30, 0, 0), UpperTorso=(14, 20, 6))
-# charge (pendant que le sac est en l'air) : poing droit armé, bras gauche qui vise
-CHARGE = P(root=(0, -0.3, 0.1), LowerTorso=(0, -48, 0), UpperTorso=(-6, -26, 0), Head=(4, 70, 0),
-           RightUpperArm=(-18, 0, -38), RightLowerArm=(128, 0, 0), RightHand=(-20, 0, 0),
-           LeftUpperArm=(84, 30, 8), LeftLowerArm=(26, 0, 0),
-           LeftUpperLeg=(22, 0, 0), LeftLowerLeg=(-30, 0, 0), LeftFoot=(8, 0, 0),
-           RightUpperLeg=(-12, 0, 0), RightLowerLeg=(-26, 0, 0), RightFoot=(36, 0, 0))
-CHARGE_B = with_(CHARGE, root=(0, -0.36, 0.1), UpperTorso=(-8, -30, 0))
-# coup final
-FIN_LOAD = with_(CHARGE, root=(0, -0.45, 0.25), LowerTorso=(0, -66, 0), UpperTorso=(-4, -32, -6), Head=(6, 92, 0),
-                 RightUpperArm=(-30, 0, -46), RightLowerArm=(134, 0, 0))
-FIN_HIT = P(root=(0, -0.28, -0.7), LowerTorso=(0, 36, 0), UpperTorso=(-16, 22, 0), Head=(12, -40, 0),
-            RightUpperArm=(92, 0, 6), RightLowerArm=(0, 0, 0), RightHand=(0, 0, 0),
-            LeftUpperArm=(30, 0, 30), LeftLowerArm=(120, 0, 0), LeftHand=(-20, 0, 0),
-            LeftUpperLeg=(40, 0, 0), LeftLowerLeg=(-40, 0, 0), LeftFoot=(0, 0, 0),
-            RightUpperLeg=(-40, 0, 0), RightLowerLeg=(-10, 0, 0), RightFoot=(40, 0, 0))
-FIN_OVER = with_(FIN_HIT, LowerTorso=(0, 46, 0), UpperTorso=(-18, 30, 0), RightUpperArm=(96, 0, 10))
-FIN_HOLD = with_(FIN_HIT, root=(0, -0.24, -0.7), LowerTorso=(0, 40, 0))
-
-# --- IK des bras : place le poing sur une cible (repère du HumanoidRootPart, axes Roblox) ---------------------
-def solve(pose, R=None, L=None):
-    """Ajuste épaule (rx, ry, rz) + coude (rx) pour amener le poing (RightHand / LeftHand) sur la cible.
-    Descente de gradient sur la cinématique directe, avec une petite régularisation vers la pose de départ."""
-    pose = dict(pose)
-    for side, target in (("Right", R), ("Left", L)):
-        if target is None:
-            continue
-        tgt = Vector(target)
-        up, lo = side + "UpperArm", side + "LowerArm"
-        x = list(channel(pose, up)) + [channel(pose, lo)[0]]
-        x0 = list(x)
-        def loss(v):
-            p = dict(pose); p[up] = (v[0], v[1], v[2]); p[lo] = (min(max(v[3], 0), 150), 0, 0)
-            w, _ = fk15(p)
-            d = (w[side + "Hand"].translation - tgt).length_squared
-            return d + 2e-5 * sum((a - b) ** 2 for a, b in zip(v, x0))
-        step = 8.0
-        cur = loss(x)
-        for _ in range(400):
-            g = []
-            for i in range(4):
-                e = list(x); e[i] += 0.5
-                g.append((loss(e) - cur) / 0.5)
-            n = math.sqrt(sum(c * c for c in g)) or 1
-            cand = [x[i] - step * g[i] / n for i in range(4)]
-            lc = loss(cand)
-            if lc < cur:
-                x, cur = cand, lc
-                step *= 1.2
-            else:
-                step *= 0.5
-                if step < 0.01:
-                    break
-        pose[up] = (x[0], x[1], x[2]); pose[lo] = (min(max(x[3], 0), 150), 0, 0)
-    return pose
-
-# poings (repère HRP ; le menton est vers y 1,3, le sac à z -3,3)
-GUARD = solve(GUARD, R=(0.42, 0.95, -0.8), L=(-0.25, 1.0, -1.2))
-GUARD_UP = solve(with_(GUARD, root=(0, -0.1, 0)), R=(0.42, 1.1, -0.8), L=(-0.25, 1.15, -1.2))
-GLOVES_UP = solve(GLOVES_UP, R=(0.4, 1.2, -0.75), L=(-0.3, 1.25, -1.1))
-SHAKE_L = with_(GLOVES_UP, Head=(4, -14, -6)); SHAKE_R = with_(GLOVES_UP, Head=(4, 30, 6))
-ROLL_A = with_(GLOVES_UP, Head=(-14, 10, 16)); ROLL_B = with_(GLOVES_UP, Head=(12, 10, -14))
-JAB_LOAD = solve(JAB_LOAD, R=(0.42, 0.9, -0.8), L=(-0.2, 0.95, -0.95))
-JAB_HIT = solve(JAB_HIT, R=(0.45, 0.95, -0.7), L=(-0.05, 0.9, -2.6))
-JAB_OVER = solve(JAB_OVER, R=(0.45, 0.95, -0.7), L=(-0.05, 0.88, -2.75))
-UP_LOAD = solve(UP_LOAD, R=(0.6, -0.1, -0.7), L=(-0.3, 0.8, -1.0))
-UP_HIT = solve(UP_HIT, R=(0.3, 2.2, -1.3), L=(-0.3, 1.0, -0.9))
-UP_OVER = solve(UP_OVER, R=(0.3, 2.5, -1.1), L=(-0.3, 1.0, -0.9))
-CHARGE = solve(CHARGE, R=(1.0, 0.75, 0.9), L=(-0.2, 1.1, -2.0))
-CHARGE_B = solve(with_(CHARGE, root=(0, -0.36, 0.1), UpperTorso=(-8, -30, 0)), R=(1.0, 0.7, 0.95), L=(-0.2, 1.05, -2.0))
-FIN_LOAD = solve(FIN_LOAD, R=(1.15, 0.6, 1.3), L=(-0.1, 1.1, -1.9))
-FIN_HIT = solve(FIN_HIT, R=(0.1, 0.9, -3.1), L=(-0.4, 1.0, -0.5))
-FIN_OVER = solve(FIN_OVER, R=(0.1, 0.85, -3.3), L=(-0.4, 1.0, -0.5))
-FIN_HOLD = solve(FIN_HOLD, R=(0.1, 0.9, -3.1), L=(-0.4, 1.0, -0.5))
-
-# clé = (temps, pose, courbe du segment qui ARRIVE à cette clé)
-CLIPS = {
-    "Prep": dict(length=1.5, loop=False, prio=2, keys=[(0, IDLE, None), (0.45, GLOVES_UP, "back_out"), (0.65, SHAKE_L, "quint_inout"),
-             (0.82, SHAKE_R, "quint_inout"), (0.98, GLOVES_UP, "quint_inout"), (1.15, ROLL_A, "quad_inout"), (1.32, ROLL_B, "quad_inout"), (1.5, GUARD, "quint_inout")]),
-    "Guard": dict(length=0.8, loop=True, prio=2, keys=[(0, GUARD, None), (0.4, GUARD_UP, "quad_inout"), (0.8, GUARD, "quad_inout")]),
-    "Jab": dict(length=0.55, loop=False, prio=3, hit=0.25, keys=[(0, GUARD, None), (0.17, JAB_LOAD, "quint_inout"), (0.25, JAB_HIT, "back_out"),
-             (0.32, JAB_OVER, "quad_inout"), (0.55, GUARD, "quint_inout")]),
-    "Uppercut": dict(length=0.8, loop=False, prio=3, hit=0.33, keys=[(0, GUARD, None), (0.22, UP_LOAD, "quint_inout"), (0.33, UP_HIT, "back_out"),
-             (0.45, UP_OVER, "quad_inout"), (0.8, GUARD, "quint_inout")]),
-    "Charge": dict(length=1.2, loop=True, prio=3, keys=[(0, CHARGE, None), (0.6, CHARGE_B, "quad_inout"), (1.2, CHARGE, "quad_inout")]),
-    "Final": dict(length=1.3, loop=False, prio=4, hit=0.45, keys=[(0, CHARGE, None), (0.25, FIN_LOAD, "quint_inout"), (0.45, FIN_HIT, "back_out"),
-             (0.62, FIN_OVER, "quad_inout"), (1.3, FIN_HOLD, "quint_inout")]),
-    "Recover": dict(length=0.8, loop=False, prio=4, keys=[(0, FIN_HOLD, None), (0.8, GUARD, "quint_inout")]),
-}
+# --- Chorégraphie (poses par cibles : poings, pieds, bassin, buste, tête) : voir punch_choreo.py --------------
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "punch_choreo.py"), encoding="utf-8").read())
 
 # --- Courbes -------------------------------------------------------------------------------------------
 def ease(name, u):
@@ -210,6 +95,12 @@ def ease(name, u):
         return 16 * u ** 5 if u < 0.5 else 1 - (-2 * u + 2) ** 5 / 2
     if name == "quint_in":
         return u ** 5
+    if name == "quint_out":
+        return 1 - (1 - u) ** 5
+    if name == "quad_in":
+        return u * u
+    if name == "quad_out":
+        return 1 - (1 - u) ** 2
     if name == "quad_inout":
         return 2 * u * u if u < 0.5 else 1 - (-2 * u + 2) ** 2 / 2
     return u
@@ -334,7 +225,17 @@ CH6 = {"HumanoidRootPart": ["Torso"], "Torso": ["Head", "Right Arm", "Left Arm",
 B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # Roblox -> Blender : (x, y, z) -> (x, -z, y)
 def to_bl(m): return B @ m @ B.inverted()
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if bpy.app.background:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+else:
+    # dans la fenêtre Blender ouverte : on vide seulement la scène (objets, armatures, actions précédentes)
+    if bpy.context.object and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    for coll in (bpy.data.armatures, bpy.data.meshes, bpy.data.actions):
+        for d in list(coll):
+            coll.remove(d)
 scene = bpy.context.scene
 scene.render.fps = FPS
 
