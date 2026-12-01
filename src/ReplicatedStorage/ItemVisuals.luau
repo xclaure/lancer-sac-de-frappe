@@ -1554,6 +1554,22 @@ end
 ItemVisuals.BagCFrame = bagCFrame
 -- repère FIXE du point de frappe (face au couloir) pour les caméras de la séquence : elles ne suivent jamais
 -- une rotation du perso (sinon perso et caméra se relancent l'un l'autre en boucle)
+-- position du poing (R15 : la main ; R6 : le bout du bras) : la caméra de combat le suit
+local function fistPosition(character, side)
+	local hand = character:FindFirstChild(side .. "Hand")
+	if hand then return hand.Position end
+	local arm = character:FindFirstChild(side .. " Arm")
+	return arm and (arm.CFrame * CFrame.new(0, -0.9, 0)).Position
+end
+-- plans de combat, un par coup du combo (décalages dans le repère du point de frappe : Right / Look / Up),
+-- Follow = part de la visée donnée au poing ; le plan démarre HIT_LEAD s avant l'impact
+local HIT_LEAD = 0.3
+local HIT_SHOTS = {
+	{Side = "Left", Right = -4.2, Look = 3.4, Up = 0.1, Follow = 0.7, Fov = 60, Roll = -6}, -- jab : avant gauche, à hauteur de poing
+	{Side = "Right", Right = 4.4, Look = 3.0, Up = -0.2, Follow = 0.7, Fov = 60, Roll = 7}, -- cross : avant droite, contre-champ
+	{Side = "Right", Right = -1.6, Look = 4.2, Up = -1.6, Follow = 0.8, Fov = 66, Roll = -4}, -- uppercut : au ras du sol, on lève les yeux
+}
+
 local function strikeBasis(root)
 	local s = root.Parent and root.Parent:GetAttribute("StrikeCF")
 	return typeof(s) == "CFrame" and s or root.CFrame
@@ -2462,7 +2478,6 @@ function ItemVisuals.StartCombo(sessionStart, gaugeAt, lucky)
 		ItemVisuals.PreloadPortrait(player.UserId) -- portrait du cut-in SUPER
 	end
 	local H = Config.ComboHits
-	local shot2End = (H[#H - 1] + H[#H]) / 2 -- droite filmée en contre-champ, puis plan bas sur l'uppercut
 
 	comboConn = RunService.RenderStepped:Connect(function()
 		local character = player.Character
@@ -2504,23 +2519,35 @@ function ItemVisuals.StartCombo(sessionStart, gaugeAt, lucky)
 			local k = math.max(tc, 0) / Config.RunTime
 			local run = look * (Config.RunLunge(tc) * 0.75)
 			id, camPos, aim, fov, roll = 0, rp + run - look * (11.5 - 3.0 * k) + right * 3.0 + up * (2.4 - 0.6 * k), rp + run + look * 1.5 + up * 1.6, 64 - 8 * k, 0
-		elseif tc < (H[1] + H[2]) / 2 + 0.05 then
+		elseif tc < gaugeDelay then
 			if luckyFx > 0 and luckyFx < 3 then
 				luckyFx = 3
 				ItemVisuals.SpeedLines(0)
 			end
-			-- 1 : profil bas, le bras qui frappe et le coussin dans le même plan
-			local k = math.clamp((tc - Config.RunTime) / 0.4, 0, 1)
-			id, camPos, aim, fov, roll = 1, rp + right * (9.0 - 1.2 * k) + up * (1.0 + 0.3 * k) - look * 1.0, rp + look * 2.4 + up * 1.7, 56 - 4 * k, 0
-		elseif tc < shot2End then
-			-- 2 : contre-champ, la droite arrive depuis derrière le coussin
-			local k = math.clamp((tc - 1.25) / 0.45, 0, 1)
-			id, camPos, aim, fov, roll = 2, rp - right * (7.0 - 1.0 * k) + up * 1.8 + look * 6.4, rp + up * 2.0, 50 - 3 * k, 3
-		elseif tc < gaugeDelay then
-			-- 3 : plan bas de côté sur l'uppercut, la caméra lève les yeux avec le sac qui décolle
-			local k = math.clamp((tc - shot2End) / math.max(gaugeDelay - shot2End, 0.05), 0, 1)
-			local jy = Config.BagJuggleY(tc)
-			id, camPos, aim, fov, roll = 3, rp + right * (8.0 - 0.8 * k) + up * (0.5 + 0.5 * k) - look * 1.2, rp + look * 3.0 + up * (1.6 + 0.75 * jy), 56 - 3 * k, -4 + 3 * k
+			-- PLANS DE COMBAT : un plan par coup, en contre-plongée de trois quarts avant, qui SUIT LE POING et se
+			-- resserre à l'impact ; coupe franche d'un coup à l'autre (montage façon anime)
+			local hit = 0
+			for i, h in ipairs(H) do
+				if tc >= h - HIT_LEAD then hit = i end
+			end
+			local body = rp + up * 1.2
+			if hit == 0 then
+				-- préparation + garde : trois quarts avant, on voit le visage et les gants, lente approche
+				local k = math.clamp((tc - Config.RunTime) / math.max(H[1] - HIT_LEAD - Config.RunTime, 0.1), 0, 1)
+				id, camPos, aim, fov, roll = 1, rp + right * (4.2 - 0.8 * k) + look * (6.5 - 1.5 * k) + up * 1.6, body, 58 - 4 * k, 0
+			else
+				local s = HIT_SHOTS[math.min(hit, #HIT_SHOTS)]
+				local fist = fistPosition(character, s.Side) or (rp + look * 2)
+				local impact = math.exp(-((tc - H[hit]) / 0.09) ^ 2) -- 1 pile à l'impact
+				local off = right * s.Right + look * s.Look + up * s.Up
+				id = 1 + hit
+				camPos = rp + off * (1 - 0.22 * impact) -- la caméra se rapproche au moment du coup
+				aim = body:Lerp(fist, s.Follow)
+				if hit == #H then
+					aim = aim:Lerp(bagCFrame(root).Position + up * Config.BagJuggleY(tc), math.clamp((tc - H[hit]) / 0.6, 0, 0.7))
+				end
+				fov, roll = s.Fov - 8 * impact, s.Roll
+			end
 		else
 			-- 4 : le coup final approche : vue de profil, ralenti, la jauge apparaît
 			local k = tc - gaugeDelay
@@ -2799,8 +2826,12 @@ function ItemVisuals.PlayPunch(info)
 					local basisCF = strikeBasis(root)
 					local look = basisCF.LookVector
 					local right = basisCF.RightVector
-					local camPos = rp - look * (10 - 1.5 * k) + right * 4 + up * 4
-					local aim = rp + look * 8 + up * (2.5 + 0.35 * Config.BagFallY(tc, windup)) -- suit le sac qui retombe
+					-- plan serré de trois quarts arrière, à hauteur d'épaule, qui suit le POING qui part vers le sac
+					-- et se resserre jusqu'au contact
+					local camPos = rp - look * (6.5 - 2.5 * k) + right * (3.4 - 0.6 * k) + up * (1.6 - 0.4 * k)
+					local fist = fistPosition(character, "Right") or (rp + look * 2)
+					local bagAim = rp + look * 8 + up * (2.5 + 0.35 * Config.BagFallY(tc, windup)) -- le sac qui retombe
+					local aim = bagAim:Lerp(fist, 0.55 * k)
 					camPos = aim + (camPos - aim) * Config.CameraZoom
 					local want = CFrame.lookAt(camPos, aim)
 					if shotId ~= 3 then
