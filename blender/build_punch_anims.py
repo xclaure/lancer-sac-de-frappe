@@ -282,6 +282,15 @@ def build_rig(rig_name, parts_world, parents, sizes):
         box.matrix_world = to_bl(parts_world[part]) @ Matrix.Diagonal((size[0], size[2], size[1], 1))
     return arm
 
+PREVQ = {}
+def key_rot(arm, pb, frame):
+    """q et -q = même rotation, mais Blender interpole les 4 composantes : garder le signe de la clé précédente."""
+    k = (arm.animation_data.action.name, pb.name)
+    if k in PREVQ and pb.rotation_quaternion.dot(PREVQ[k]) < 0:
+        pb.rotation_quaternion = -pb.rotation_quaternion
+    PREVQ[k] = pb.rotation_quaternion.copy()
+    pb.keyframe_insert("rotation_quaternion", frame=frame)
+
 def key_rig(arm, clip_name, world_frames):
     """Cuit les matrices monde (Roblox) de chaque pièce dans une Action Blender."""
     act = bpy.data.actions.new(arm.name + "_" + clip_name)
@@ -299,7 +308,7 @@ def key_rig(arm, clip_name, world_frames):
             pb.matrix = to_bl(world[pb.name] @ restw.inverted()) @ rest[pb.name]
             bpy.context.view_layer.update()
             pb.keyframe_insert("location", frame=fi)
-            pb.keyframe_insert("rotation_quaternion", frame=fi)
+            key_rot(arm, pb, fi)
     track = arm.animation_data.nla_tracks.new()
     track.name = clip_name
     track.strips.new(clip_name, 0, act)
@@ -344,7 +353,7 @@ def author_clip(arm, name, clip):
             bpy.context.view_layer.update()
             fr = min(max((t + LAG.get(pb.name, 0.0)) * FPS, 0), last)
             pb.keyframe_insert("location", frame=fr)
-            pb.keyframe_insert("rotation_quaternion", frame=fr)
+            key_rot(arm, pb, fr)
     cb = anim_utils.action_get_channelbag_for_slot(act, arm.animation_data.action_slot)
     eases = [k[2] for k in clip["keys"][1:]] + [None]
     for fc in cb.fcurves:
@@ -355,8 +364,11 @@ def author_clip(arm, name, clip):
     return act
 
 def read_blender(arm, act, frame):
+    arm.animation_data.use_nla = False  # les clips déjà rangés en NLA déteindraient sur celui-ci
     """Pose ÉVALUÉE par Blender à cette image -> CFrame monde Roblox de chaque pièce R15."""
     arm.animation_data.action = act
+    if frame == 0:
+        scene.frame_set(1)  # sinon la 1re image après un changement d'action garde la pose du clip précédent
     scene.frame_set(int(frame), subframe=frame - int(frame))
     rest = {b.name: b.matrix_local for b in arm.data.bones}
     w = {"HumanoidRootPart": Matrix.Identity(4)}
@@ -382,7 +394,7 @@ def author_clip6(arm, name, keys, length):
             bpy.context.view_layer.update()
             fr = min(max((t + LAG6.get(pb.name, 0.0)) * FPS, 0), length * FPS)
             pb.keyframe_insert("location", frame=fr)
-            pb.keyframe_insert("rotation_quaternion", frame=fr)
+            key_rot(arm, pb, fr)
     cb = anim_utils.action_get_channelbag_for_slot(act, arm.animation_data.action_slot)
     eases = [k[2] for k in keys[1:]] + [None]
     for fc in cb.fcurves:
@@ -391,7 +403,10 @@ def author_clip6(arm, name, keys, length):
     return act
 
 def read_blender6(arm, act, frame):
+    arm.animation_data.use_nla = False  # les clips déjà rangés en NLA déteindraient sur celui-ci
     arm.animation_data.action = act
+    if frame == 0:
+        scene.frame_set(1)  # sinon la 1re image après un changement d'action garde la pose du clip précédent
     scene.frame_set(int(frame))
     rest = {b.name: b.matrix_local for b in arm.data.bones}
     w = {"HumanoidRootPart": Matrix.Identity(4)}

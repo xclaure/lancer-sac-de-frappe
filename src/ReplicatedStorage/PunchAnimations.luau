@@ -23,7 +23,7 @@ local PA = {}
 local function rbx(id) return "rbxassetid://" .. id end
 PA.Clips = {
 	-- approche : course (R15 native, R6 créée dans Blender) ; sa vitesse de lecture suit la vitesse réelle du corps
-	Run = {Id = rbx(913376220), R6Id = rbx(134100464071593), Looped = true, Priority = Enum.AnimationPriority.Movement, Fade = 0.15,
+	Run = {Id = rbx(913376220), R6Id = rbx(132554555853488), Looped = true, Priority = Enum.AnimationPriority.Movement, Fade = 0.15,
 		StudsPerSecond = 16},
 	-- préparation : remonte les gants, secoue la tête, roule le cou
 	-- v4 (chorégraphie blender/punch_choreo.py : IK bras + jambes, pas d'appel, fentes, saut, torsions complètes)
@@ -36,7 +36,7 @@ PA.Clips = {
 	-- uppercut sauté : accroupi, détente, poing vers le ciel, réception
 	Uppercut = {Id = rbx(91844713661908), R6Id = rbx(122693891318012), Start = 0, Stop = 1.35, Hit = 0.36, Priority = Enum.AnimationPriority.Action2, Fade = 0.08},
 	-- armé pendant l'envol du sac : torsion complète + tremblement de puissance
-	Charge = {Id = rbx(124878126793496), R6Id = rbx(139599547908162), Looped = true, Priority = Enum.AnimationPriority.Action2, Fade = 0.2},
+	Charge = {Id = rbx(124878126793496), R6Id = rbx(135930798848481), Looped = true, Priority = Enum.AnimationPriority.Action2, Fade = 0.2},
 	-- coup final : fente profonde, jambe arrière qui s'envole ; le poing reste tendu
 	Final = {Id = rbx(139129595404894), R6Id = rbx(108442846151661), Start = 0, Stop = 1.4, Hit = 0.4, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.1},
 	Recover = {Id = rbx(88803782782883), R6Id = rbx(93271152489368), Start = 0, Stop = 0.9, HoldAtEnd = true, Priority = Enum.AnimationPriority.Action3, Fade = 0.15},
